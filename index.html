@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simple Click Game</title>
+  <style>
+    :root { --w: 360px; --h: 560px; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; display:flex; align-items:center; justify-content:center; min-height:100vh; background:#0f172a; color:#e5e7eb; }
+    .card { width: var(--w); box-shadow: 0 10px 30px rgba(0,0,0,.4); border-radius:20px; overflow:hidden; background: #111827; }
+    header { padding:14px 16px; display:flex; justify-content:space-between; align-items:center; background:#111827; border-bottom:1px solid #1f2937; }
+    header .stat { font-weight:600; }
+    #arena { position:relative; width:var(--w); height:var(--h); background:linear-gradient(180deg,#0b1220,#0b1326 60%,#0b1020); }
+    #target { position:absolute; width:56px; height:56px; border-radius:14px; display:grid; place-items:center; font-weight:700; cursor:pointer; user-select:none; touch-action:none; box-shadow:0 8px 18px rgba(0,0,0,.35); background:#22d3ee; color:#0c4a6e; }
+    #overlay { position:absolute; inset:0; display:grid; place-items:center; background:rgba(2,6,23,.55); backdrop-filter: blur(2px); }
+    .panel { text-align:center; }
+    .panel h1 { margin:0 0 8px; font-size:22px; }
+    .panel p { margin:0 0 12px; color:#9ca3af; }
+    button { padding:10px 16px; border:0; border-radius:12px; font-weight:700; background:#22c55e; color:#064e3b; cursor:pointer; }
+    button:active { transform: translateY(1px); }
+    footer { padding:10px; font-size:12px; color:#9ca3af; text-align:center; border-top:1px solid #1f2937; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <header>
+      <div class="stat">Score: <span id="score">0</span></div>
+      <div class="stat">Time: <span id="time">15</span>s</div>
+    </header>
+    <div id="arena">
+      <div id="overlay">
+        <div class="panel">
+          <h1>Click the blue box!</h1>
+          <p>Click as many as you can in 15 seconds. Works with mouse and touch.</p>
+          <button id="start">Start</button>
+        </div>
+      </div>
+      <div id="target" hidden>+1</div>
+    </div>
+    <footer>Minimal gameplay · Pure HTML/JS</footer>
+  </div>
+
+  <script>
+    const arena = document.getElementById('arena');
+    const target = document.getElementById('target');
+    const overlay = document.getElementById('overlay');
+    const startBtn = document.getElementById('start');
+    const scoreEl = document.getElementById('score');
+    const timeEl = document.getElementById('time');
+
+    let score = 0; 
+    let timeLeft = 15; 
+    let playing = false; 
+    let mover = null; 
+    let timer = null;
+
+    function rand(min, max){ return Math.random() * (max - min) + min; }
+
+    function placeTarget(){
+      const pad = 10;
+      const size = target.offsetWidth; 
+      const W = arena.clientWidth, H = arena.clientHeight;
+      const x = rand(pad, W - size - pad);
+      const y = rand(pad, H - size - pad);
+      target.style.transform = `translate(${x}px, ${y}px)`;
+    }
+
+    function tick(){
+      if(!playing) return;
+      timeLeft--; 
+      timeEl.textContent = timeLeft;
+      if(timeLeft <= 0){ end(); }
+    }
+
+    function start(){
+      if(playing) return;
+      score = 0; timeLeft = 15; 
+      scoreEl.textContent = score; timeEl.textContent = timeLeft;
+      overlay.style.display = 'none';
+      target.hidden = false; playing = true;
+      placeTarget();
+      mover = setInterval(placeTarget, 700);
+      timer = setInterval(tick, 1000);
+    }
+
+    function end(){
+      playing = false;
+      clearInterval(mover); clearInterval(timer);
+      target.hidden = true;
+      overlay.style.display = 'grid';
+      overlay.querySelector('.panel h1').textContent = 'Time is up!';
+      overlay.querySelector('.panel p').textContent = `Final score: ${score}`;
+      startBtn.textContent = 'Play Again';
+    }
+
+    function hit(){
+      if(!playing) return; 
+      score++; scoreEl.textContent = score; 
+      target.animate([{ transform: target.style.transform + ' scale(1)' }, { transform: target.style.transform + ' scale(1.15)' }, { transform: target.style.transform + ' scale(1)' }], { duration: 150 });
+      placeTarget();
+    }
+
+    target.addEventListener('pointerdown', hit);
+    startBtn.addEventListener('click', start);
+
+    window.addEventListener('keydown', (e)=>{ if(e.code === 'Space'){ e.preventDefault(); start(); } });
+
+    window.addEventListener('load', ()=>{ placeTarget(); });
+  </script>
+</body>
+</html>
